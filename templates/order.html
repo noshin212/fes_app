@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注文受付・お会計</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 20px; background-color: #ffffff; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+        
+        .view-container { display: flex; flex-direction: column; height: 100%; }
+        
+        /* --- 1. 注文画面用 --- */
+        .price-display { font-size: 3.5rem; font-weight: bold; color: #1a1a1a; text-align: center; padding: 30px 20px; background: #e3f2fd; border: 4px solid #2196F3; border-radius: 15px; margin-bottom: 20px; }
+        .btn-corndog { flex-grow: 1; background-color: #ff9800; border: none; border-radius: 20px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 8px 15px rgba(0,0,0,0.2); margin-bottom: 10px; transition: transform 0.1s; }
+        .btn-corndog:active { transform: scale(0.95); box-shadow: 0 4px 10px rgba(0,0,0,0.2); background-color: #f57c00; }
+        .corndog-icon { font-size: 5rem; margin-bottom: 10px; }
+        .qty-badge { font-size: 6rem; font-weight: bold; background: white; color: #ff9800; padding: 10px 40px; border-radius: 20px; }
+        .btn-reset { font-size: 1.5rem; padding: 15px; background: #e0e0e0; color: #555; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; margin-bottom: 20px; }
+        .btn-reset:active { background: #ccc; }
+        .btn-go-payment { font-size: 2.5rem; padding: 30px; background: #2196F3; color: white; border: none; border-radius: 15px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-go-payment:active { background: #1976D2; }
+
+        /* --- 2. お会計画面用 --- */
+        #payment-view { display: none; justify-content: center; }
+        .payment-title { font-size: 2.5rem; color: #555; text-align: center; margin-bottom: 10px; font-weight: bold; }
+        .payment-qty { font-size: 3rem; color: #1a1a1a; text-align: center; margin-bottom: 20px; font-weight: bold; }
+        .payment-price-box { background: #fff8e1; border: 6px solid #ffb300; border-radius: 15px; padding: 40px 20px; text-align: center; margin-bottom: 30px; }
+        .payment-price-box span { display: block; font-size: 5.5rem; font-weight: bold; color: #d32f2f; }
+        .btn-submit { font-size: 3rem; padding: 40px 20px; background: #4CAF50; color: white; border: none; border-radius: 15px; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.2); margin-bottom: 20px; }
+        .btn-submit:active { background: #43a047; transform: scale(0.98); }
+        .btn-back { font-size: 2rem; padding: 25px; background: #9e9e9e; color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .btn-back:active { background: #757575; }
+
+        /* --- 3. 完了画面用 --- */
+        #success-view { display: none; justify-content: center; align-items: center; text-align: center; }
+        .success-title { font-size: 3rem; color: #4CAF50; font-weight: bold; margin-bottom: 10px; }
+        .success-sub { font-size: 2rem; color: #666; margin-bottom: 30px; }
+        .order-number-display { font-size: 8rem; font-weight: bold; color: #1a1a1a; margin-bottom: 40px; background: #e8f5e9; padding: 30px 40px; border-radius: 20px; border: 5px solid #4CAF50; width: 100%; box-sizing: border-box; }
+        .btn-next { font-size: 2.5rem; padding: 30px; background: #2196F3; color: white; border: none; border-radius: 15px; cursor: pointer; font-weight: bold; width: 100%; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-next:active { background: #1976D2; }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. 注文画面 ================= -->
+    <div id="order-view" class="view-container">
+        <div class="price-display" id="display-price">合計: 300円</div>
+        
+        <button class="btn-corndog" onclick="addQty()">
+            <div class="corndog-icon">🌭 タップで追加</div>
+            <div class="qty-badge" id="qty-display">1 本</div>
+        </button>
+        
+        <button class="btn-reset" onclick="resetQty()">↺ 1本に戻す（やり直し）</button>
+        <button class="btn-go-payment" onclick="showPayment()">お会計へ進む →</button>
+    </div>
+
+    <!-- ================= 2. お会計画面 ================= -->
+    <div id="payment-view" class="view-container">
+        <div class="payment-title">お客様へご提示ください</div>
+        <div class="payment-qty" id="final-qty">アメリカンドッグ 1 本</div>
+        
+        <div class="payment-price-box">
+            <span id="final-price">300 円</span>
+        </div>
+
+        <button class="btn-submit" onclick="submitOrder()">✅ お会計完了 ＆ キッチンへ送信</button>
+        <button class="btn-back" onclick="hidePayment()">← 注文画面に戻る</button>
+    </div>
+
+    <!-- ================= 3. 完了（番号表示）画面 ================= -->
+    <div id="success-view" class="view-container">
+        <div class="success-title">✅ 注文完了</div>
+        <div class="success-sub">お客様へ番号をお伝えください</div>
+        
+        <div class="order-number-display" id="issued-order-number">000</div>
+
+        <button class="btn-next" onclick="resetToOrder()">次のお客様へ →</button>
+    </div>
+
+    <script>
+        let currentQty = 1;
+        let unitPrice = 300;
+
+        // --- 注文画面の操作 ---
+        function addQty() { currentQty++; updateDisplay(); }
+        function resetQty() { currentQty = 1; updateDisplay(); }
+        
+        function updateDisplay() {
+            document.getElementById('qty-display').innerText = `${currentQty} 本`;
+            document.getElementById('display-price').innerText = `合計: ${currentQty * unitPrice}円`;
+        }
+
+        // --- 画面切り替え ---
+        function showPayment() {
+            document.getElementById('final-qty').innerText = `アメリカンドッグ ${currentQty} 本`;
+            document.getElementById('final-price').innerText = `${currentQty * unitPrice} 円`;
+            
+            document.getElementById('order-view').style.display = 'none';
+            document.getElementById('payment-view').style.display = 'flex';
+        }
+
+        function hidePayment() {
+            document.getElementById('payment-view').style.display = 'none';
+            document.getElementById('order-view').style.display = 'flex';
+        }
+
+        // --- 注文確定・送信 ---
+        async function submitOrder() {
+            // キッチン側へデータ送信し、結果（注文番号）を受け取る
+            const response = await fetch('/api/order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ qty: currentQty })
+            });
+            const result = await response.json();
+            
+            // 完了画面に受け取った注文番号を表示する
+            document.getElementById('issued-order-number').innerText = result.order_id;
+            
+            // お会計画面を隠して、完了画面を表示する
+            document.getElementById('payment-view').style.display = 'none';
+            document.getElementById('success-view').style.display = 'flex';
+        }
+
+        // --- 次の注文へ戻る ---
+        function resetToOrder() {
+            resetQty();
+            document.getElementById('success-view').style.display = 'none';
+            document.getElementById('order-view').style.display = 'flex';
+        }
+
+        // --- 初期設定 ---
+        fetch('/api/status').then(res => res.json()).then(data => {
+            unitPrice = data.unit_price;
+            updateDisplay();
+        });
+    </script>
+</body>
+</html>

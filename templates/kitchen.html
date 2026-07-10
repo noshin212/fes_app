@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>提供待ち一覧</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 20px; background-color: #fafafa; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+        .huge-pending { font-size: 6rem; font-weight: bold; color: #d32f2f; text-align: center; margin-bottom: 20px; padding: 20px; background: white; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .order-list { overflow-y: auto; flex-grow: 1; padding: 10px; }
+        .order-card { display: flex; justify-content: space-between; align-items: center; background: white; padding: 25px; margin-bottom: 15px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-size: 2.5rem; font-weight: bold; border-left: 12px solid #ff9800; }
+        .btn-complete { font-size: 2rem; padding: 20px 40px; background: #4caf50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="huge-pending" id="total-pending">あと 0 本</div>
+    <div class="order-list" id="order-list"></div>
+
+    <script>
+        async function completeOrder(id) {
+            await fetch(`/api/complete/${id}`, { method: 'POST' });
+            loadStatus();
+        }
+
+        async function loadStatus() {
+            const response = await fetch('/api/status');
+            const data = await response.json();
+            
+            document.getElementById('total-pending').innerText = `あと ${data.total_pending} 本`;
+            
+            const list = document.getElementById('order-list');
+            list.innerHTML = '';
+            
+            data.pending_orders.forEach(o => {
+                list.innerHTML += `
+                    <div class="order-card">
+                        <div><span style="font-size: 1.5rem; color: #666; margin-right: 20px;">${o.id}</span>${o.qty} 本</div>
+                        <button class="btn-complete" onclick="completeOrder('${o.id}')">渡す</button>
+                    </div>
+                `;
+            });
+        }
+
+        setInterval(loadStatus, 2000);
+        loadStatus();
+    </script>
+</body>
+</html>
